@@ -44,7 +44,7 @@ spec:
               value: Hello from Kubernetes (AKS)
           envFrom:
             - configMapRef:
-                name: notes-config # CORS_ORIGIN and APP_VERSION
+                name: notes-config # CORS_ORIGIN (the version comes from the image itself)
           # Kubernetes only sends traffic to ready pods and restarts pods that stop answering.
           readinessProbe:
             httpGet:

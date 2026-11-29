@@ -31,7 +31,7 @@ kubectl -n notes create secret generic notes-db \
   --dry-run=client -o yaml | kubectl apply -f -
 WEB_URL="$(az storage account show -g "$RG" -n "$STORAGE" --query primaryEndpoints.web -o tsv)"
 kubectl -n notes create configmap notes-config \
-  --from-literal=CORS_ORIGIN="${WEB_URL%/}" --from-literal=APP_VERSION="$IMAGE_TAG" \
+  --from-literal=CORS_ORIGIN="${WEB_URL%/}" \
   --dry-run=client -o yaml | kubectl apply -f -
 
 echo "== API deployment, service, autoscaler"

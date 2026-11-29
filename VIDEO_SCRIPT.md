@@ -4,9 +4,65 @@ Graded 25%: explain what you built and why, and reflect. Speak it in your own wo
 Grading map: base 9/10 = app works (50%) + good practices (25%) + this video (25%).
 Extras up to 10/10: CI pipeline (+0.5), Terraform (+0.5), API on Kubernetes (+1). Show all three on screen.
 
-**Before recording:** deploy (Terraform or `deploy-azure.sh`), run `deploy-aks.sh`, push one commit to `main`
-so the pipeline is green, open the tabs: portal resource group, frontend, `<API>/api/message`,
-GitHub Actions run, terminal with `kubectl`, VS Code on `infra/terraform/main.tf`.
+## 0. Runbook before recording (~40 min, most of it waiting for Azure)
+Run from the repo root. Pick a SUFFIX once and keep it (lowercase letters/digits, e.g. `dar42`).
+
+```bash
+# tools (once)
+brew install azure-cli hashicorp/tap/terraform
+az login
+docker login
+
+# 1. image with the latest API code (edit + TLS fix), built for Azure's amd64 machines
+export DOCKERHUB_USER=<you> SUFFIX=dar42 LOCATION=westeurope
+export PG_ADMIN_PASSWORD='<strong password>' TF_VAR_pg_admin_password="$PG_ADMIN_PASSWORD"
+docker build --platform linux/amd64 --build-arg VERSION=1.0 -t $DOCKERHUB_USER/notes-api:1.0 ./api
+docker push $DOCKERHUB_USER/notes-api:1.0
+
+# 2. all Azure resources with Terraform, AKS included (10-15 min)
+export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
+cd infra/terraform
+terraform init
+terraform apply -var suffix=$SUFFIX -var location=$LOCATION -var dockerhub_user=$DOCKERHUB_USER -var create_aks=true
+cd ../..
+# region/policy error -> change LOCATION (e.g. northeurope, swedencentral)
+# AKS quota error -> add -var aks_vm_size=Standard_D2s_v3
+
+# 3. frontend to the static website
+npm --prefix web ci && npm --prefix web run build
+echo "window.APP_CONFIG = { apiUrl: \"$(terraform -chdir=infra/terraform output -raw api_url)\" };" > web/dist/config.js
+az storage blob upload-batch --account-name stnotes$SUFFIX -s web/dist -d '$web' --overwrite
+terraform -chdir=infra/terraform output web_url     # open it: add / edit / delete a note
+
+# 4. API on Kubernetes (the cluster already exists, the script only deploys)
+./scripts/deploy-aks.sh                              # prints http://<IP>/api/message
+
+# 5. CI/CD can deploy: GitHub identity without password (OIDC)
+RG=rg-notes-$SUFFIX
+az identity create -g $RG -n id-github-notes -o none
+az identity federated-credential create -g $RG --identity-name id-github-notes -n github-main \
+  --issuer https://token.actions.githubusercontent.com \
+  --subject repo:Dariusan3/cloud-assignment-osadici-darius-bogdan:ref:refs/heads/main \
+  --audiences api://AzureADTokenExchange -o none
+az role assignment create --role Contributor --assignee-principal-type ServicePrincipal \
+  --assignee-object-id $(az identity show -g $RG -n id-github-notes --query principalId -o tsv) \
+  --scope $(az group show -n $RG --query id -o tsv) -o none
+gh secret set DOCKERHUB_TOKEN          # paste a Docker Hub access token
+gh variable set DOCKERHUB_USERNAME -b $DOCKERHUB_USER
+gh variable set AZURE_CLIENT_ID -b $(az identity show -g $RG -n id-github-notes --query clientId -o tsv)
+gh variable set AZURE_TENANT_ID -b $(az account show --query tenantId -o tsv)
+gh variable set AZURE_SUBSCRIPTION_ID -b $ARM_SUBSCRIPTION_ID
+gh variable set AZURE_RESOURCE_GROUP -b $RG
+gh variable set CONTAINER_APP_NAME -b notes-api
+gh variable set AKS_CLUSTER_NAME -b aks-notes-$SUFFIX
+gh workflow run ci && gh run watch     # all 4 jobs green; /api/message now shows the commit SHA
+```
+
+Open these tabs before recording: portal (resource group), frontend URL, `<API>/api/message`,
+GitHub Actions (the green run), terminal with `kubectl -n notes get pods,svc,hpa`, VS Code on `infra/terraform/main.tf`.
+
+**After grading:** `az group delete -n rg-notes-$SUFFIX --yes --no-wait` (deletes everything, also the identity;
+`terraform destroy` would refuse because of the identity created outside Terraform).
 
 ## 1. Show it working (1.5 min)
 - Azure portal, resource group: point at the resources (storage account = frontend, Container App = API,
