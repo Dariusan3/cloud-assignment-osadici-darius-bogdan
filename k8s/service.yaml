@@ -1,0 +1,13 @@
+# Public entry point: Azure creates a load balancer with a public IP, port 80 -> pods on 8080.
+apiVersion: v1
+kind: Service
+metadata:
+  name: notes-api
+  namespace: notes
+spec:
+  type: LoadBalancer
+  selector:
+    app: notes-api
+  ports:
+    - port: 80
+      targetPort: 8080
