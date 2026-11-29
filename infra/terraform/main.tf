@@ -76,6 +76,11 @@ resource "azurerm_container_app_environment" "env" {
   resource_group_name        = azurerm_resource_group.rg.name
   location                   = azurerm_resource_group.rg.location
   log_analytics_workspace_id = azurerm_log_analytics_workspace.logs.id
+
+  workload_profile {
+    name                  = "Consumption" # serverless: pay only while requests are handled
+    workload_profile_type = "Consumption"
+  }
 }
 
 resource "azurerm_container_app" "api" {
@@ -83,6 +88,7 @@ resource "azurerm_container_app" "api" {
   resource_group_name          = azurerm_resource_group.rg.name
   container_app_environment_id = azurerm_container_app_environment.env.id
   revision_mode                = "Single"
+  workload_profile_name        = "Consumption"
 
   # The connection string (with the password) is a Container Apps secret, not a plain env var.
   secret {
@@ -93,6 +99,7 @@ resource "azurerm_container_app" "api" {
   ingress {
     external_enabled = true
     target_port      = 8080
+    transport        = "http"
     traffic_weight {
       latest_revision = true
       percentage      = 100
@@ -102,6 +109,12 @@ resource "azurerm_container_app" "api" {
   template {
     min_replicas = 0 # scale to zero when nobody uses it
     max_replicas = 3
+
+    # Add a replica when one has more than 10 requests at the same time.
+    http_scale_rule {
+      name                = "http-scaler"
+      concurrent_requests = "10"
+    }
 
     container {
       name   = "notes-api"
@@ -132,9 +145,16 @@ resource "azurerm_container_app" "api" {
     }
   }
 
-  # CI deploys new images with "az containerapp update"; Terraform should not roll them back.
   lifecycle {
-    ignore_changes = [template[0].container[0].image, template[0].container[0].env]
+    ignore_changes = [
+      # CI deploys new images with "az containerapp update"; Terraform should not roll them back.
+      template[0].container[0].image,
+      template[0].container[0].env,
+      # Azure doesn't report these defaults back, so they would show as a change on every plan.
+      ingress[0].traffic_weight,
+      template[0].cooldown_period_in_seconds,
+      template[0].polling_interval_in_seconds,
+    ]
   }
 }
 
@@ -151,6 +171,10 @@ resource "azurerm_kubernetes_cluster" "aks" {
     name       = "system"
     node_count = 1
     vm_size    = var.aks_vm_size
+
+    upgrade_settings {
+      max_surge = "10%" # Azure default, written down so plan shows no changes
+    }
   }
 
   identity {

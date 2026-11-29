@@ -3,12 +3,12 @@
 # Prereqs: az CLI logged in (az login), image already pushed to Docker Hub.
 # Usage:
 #   export DOCKERHUB_USER=<you> PG_ADMIN_PASSWORD='<strong password>' SUFFIX=<short unique, lowercase>
-#   export LOCATION=westeurope   # student subscriptions allow only some regions: change if you get a policy error
+#   export LOCATION=spaincentral   # student subscriptions allow only some regions: change if you get a policy error
 #   ./scripts/deploy-azure.sh
 set -euo pipefail
 
 : "${DOCKERHUB_USER:?}" "${PG_ADMIN_PASSWORD:?}" "${SUFFIX:?}"
-LOCATION="${LOCATION:-westeurope}"
+LOCATION="${LOCATION:-spaincentral}"
 IMAGE_TAG="${IMAGE_TAG:-1.0}"
 RG="rg-notes-${SUFFIX}"
 PG_NAME="pg-notes-${SUFFIX}"

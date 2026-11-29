@@ -6,7 +6,7 @@ variable "suffix" {
 variable "location" {
   description = "Azure region (student subscriptions only allow some of them)"
   type        = string
-  default     = "westeurope"
+  default     = "spaincentral"
 }
 
 variable "pg_admin_password" {
@@ -33,7 +33,7 @@ variable "create_aks" {
 }
 
 variable "aks_vm_size" {
-  description = "Node size for AKS (2 vCPU is enough and fits student quotas)"
+  description = "Node size for AKS (2 vCPU; B-series is not offered to student subscriptions in spaincentral)"
   type        = string
-  default     = "Standard_B2s"
+  default     = "Standard_D2s_v4"
 }

@@ -17,7 +17,7 @@ IMAGE="docker.io/${DOCKERHUB_USER}/notes-api:${IMAGE_TAG}"
 echo "== AKS cluster (skipped if Terraform already created it)"
 if ! az aks show -g "$RG" -n "$AKS" -o none 2>/dev/null; then
   az provider register --namespace Microsoft.ContainerService --wait
-  az aks create -g "$RG" -n "$AKS" --node-count 1 --node-vm-size Standard_B2s \
+  az aks create -g "$RG" -n "$AKS" --node-count 1 --node-vm-size Standard_D2s_v4 \
     --tier free --generate-ssh-keys -o none
 fi
 az aks get-credentials -g "$RG" -n "$AKS" --overwrite-existing

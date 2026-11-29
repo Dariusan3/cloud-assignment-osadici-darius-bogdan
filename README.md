@@ -53,7 +53,7 @@ docker push <you>/notes-api:1.0
 
 az login
 export DOCKERHUB_USER=<you> PG_ADMIN_PASSWORD='<strong password>' SUFFIX=<short unique lowercase, e.g. dar42>
-export LOCATION=westeurope      # change if a policy error says the region is not allowed
+export LOCATION=spaincentral      # change if a policy error says the region is not allowed
 ./scripts/deploy-azure.sh
 ```
 The script prints the API URL and the frontend URL. Delete everything afterwards:
