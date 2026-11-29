@@ -17,7 +17,8 @@ if (!DB_URL) {
 
 const pool = new pg.Pool({
   connectionString: DB_URL,
-  ssl: DB_SSL ? { rejectUnauthorized: false } : undefined,
+  // Verify the server certificate (Azure's CA is in Node's built-in list), so nobody can impersonate the DB.
+  ssl: DB_SSL ? { rejectUnauthorized: true } : undefined,
   max: 5,
 });
 

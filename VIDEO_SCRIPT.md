@@ -46,6 +46,7 @@ GitHub Actions run, terminal with `kubectl`, VS Code on `infra/terraform/main.tf
 ## 4. Reflection (1.5 min)
 - What was hardest (e.g. CORS between the storage URL and the API, DB TLS requirement, regions/policies on a student subscription,
   mixed content: an HTTPS page can't call the AKS API over plain HTTP, so the frontend stays on Container Apps).
+- Security limits I know about: there is no login, so anyone with the URL can add/edit/delete notes (fine for a demo board, in production: Entra ID / Container Apps authentication and an owner column). The API does verify the DB's TLS certificate, so the connection can't be intercepted.
 - What I would do differently in production: private networking for the DB instead of "allow Azure services", Key Vault for secrets, managed identity, remote Terraform state (storage account backend), an Ingress with TLS on AKS, separate environments.
 - Cost awareness: scale-to-zero on the API in Container Apps; the DB and the AKS node run 24/7, so delete the resource group after grading.
 - When Kubernetes is worth it vs Container Apps: for one small API Container Apps is simpler and cheaper; Kubernetes pays off with many services and when you need fine control of rollouts/autoscaling/networking. Release strategies from session 2: recreate, rolling (what my Deployment does), blue-green, canary (Container Apps can split traffic between revisions).
